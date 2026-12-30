@@ -1,0 +1,87 @@
+
+<!DOCTYPE html>
+<html>
+<head>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Super Car City</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;overflow:hidden;background:#101522;color:white;font-family:Arial;touch-action:none}
+canvas{width:100vw;height:100vh;display:block}
+#title{position:absolute;top:12px;width:100%;text-align:center;font-size:23px;font-weight:bold;text-shadow:2px 2px 5px black}
+.controls{position:absolute;bottom:20px;width:100%;display:flex;justify-content:space-around;align-items:center}
+button{background:#182638dd;color:white;border:2px solid white;border-radius:15px;padding:17px;font-size:17px;font-weight:bold;touch-action:none}
+#gas{background:#087d38dd}
+#brake{background:#a32323dd}
+#camera{position:absolute;right:10px;top:55px}
+</style>
+</head>
+<body>
+<div id="title">SUPER CAR CITY</div>
+<button id="camera">CAMERA</button>
+<canvas id="game"></canvas>
+<div class="controls">
+<button id="left">◀</button>
+<button id="brake">BRAKE</button>
+<button id="gas">ACCELERATE</button>
+<button id="right">▶</button>
+</div>
+<script>
+const c=document.getElementById("game"),ctx=c.getContext("2d");
+let W,H,player=0,speed=0,road=0,camera=0;
+let traffic=[];
+function resize(){W=c.width=innerWidth;H=c.height=innerHeight}
+addEventListener("resize",resize);resize();
+for(let i=0;i<8;i++)traffic.push({x:Math.random()*1.5-.75,z:i*190+200,color:["red","white","blue"][i%3]});
+let steer=0,gas=false,brake=false;
+function hold(id,fn){
+let b=document.getElementById(id);
+b.onpointerdown=e=>{e.preventDefault();fn(true)};
+b.onpointerup=()=>fn(false);
+b.onpointerleave=()=>fn(false);
+b.onpointercancel=()=>fn(false);
+}
+hold("left",v=>steer=v?-1:0);
+hold("right",v=>steer=v?1:0);
+hold("gas",v=>gas=v);
+hold("brake",v=>brake=v);
+document.getElementById("camera").onclick=()=>camera=(camera+1)%4;
+function draw(){
+if(gas)speed=Math.min(1,speed+.008);
+else speed=Math.max(0,speed-.003);
+if(brake)speed=Math.max(0,speed-.025);
+player=Math.max(-1.1,Math.min(1.1,player+steer*.018*(.4+speed)));
+road+=speed*7;
+let sky=ctx.createLinearGradient(0,0,0,H);
+sky.addColorStop(0,"#152a50");sky.addColorStop(1,"#83b7d0");
+ctx.fillStyle=sky;ctx.fillRect(0,0,W,H);
+let horizon=H*.38;
+ctx.fillStyle="#327343";ctx.fillRect(0,horizon,W,H-horizon);
+ctx.fillStyle="#555";
+ctx.beginPath();ctx.moveTo(W*.43,horizon);ctx.lineTo(W*.57,horizon);ctx.lineTo(W*.95,H);ctx.lineTo(W*.05,H);ctx.closePath();ctx.fill();
+ctx.strokeStyle="white";ctx.lineWidth=4;
+for(let i=0;i<12;i++){
+let y=horizon+(i*H/15+road%(H/15));
+ctx.beginPath();ctx.moveTo(W/2,y);ctx.lineTo(W/2,y+12);ctx.stroke();
+}
+for(let car of traffic){
+car.z-=speed*5;
+if(car.z<40){car.z=1500;car.x=Math.random()*1.5-.75}
+let t=1-car.z/1600;
+if(t>0&&t<1){
+let y=horizon+t*(H-horizon),x=W/2+car.x*W*.38*t,size=12+t*48;
+ctx.fillStyle=car.color;ctx.fillRect(x-size/2,y-size,size,size*1.5);
+ctx.fillStyle="#111";ctx.fillRect(x-size*.35,y-size*.5,size*.7,size*.3);
+}}
+let x=W/2+player*W*.28,y=H*.77,cw=W*.13,ch=H*.16;
+ctx.fillStyle="#d71932";
+ctx.beginPath();ctx.moveTo(x-cw*.5,y+ch*.5);ctx.lineTo(x-cw*.4,y-ch*.35);ctx.lineTo(x-cw*.25,y-ch*.55);ctx.lineTo(x+cw*.25,y-ch*.55);ctx.lineTo(x+cw*.4,y-ch*.35);ctx.lineTo(x+cw*.5,y+ch*.5);ctx.closePath();ctx.fill();
+ctx.fillStyle="#9bd8ed";ctx.fillRect(x-cw*.27,y-ch*.36,cw*.54,ch*.22);
+ctx.fillStyle="#111";ctx.fillRect(x-cw*.48,y+ch*.2,cw*.16,ch*.25);ctx.fillRect(x+cw*.32,y+ch*.2,cw*.16,ch*.25);
+ctx.fillStyle="white";ctx.font="bold 16px Arial";ctx.fillText("CAMERA "+(camera+1),12,30);
+requestAnimationFrame(draw);
+}
+draw();
+</script>
+</body>
+</html>
